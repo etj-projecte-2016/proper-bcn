@@ -2,4 +2,15 @@
 <resources>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
+    <color name="proper_surface">#FFF8FF</color>
+    <color name="proper_surface_lavender">#F1EFF8</color>
+    <color name="proper_text">#FF111318</color>
+    <color name="proper_text_secondary">#FF5F6068</color>
+    <color name="proper_title_secondary">#FF777783</color>
+    <color name="station_ice">#DFEAFF</color>
+    <color name="station_lavender">#EEE5FF</color>
+    <color name="station_peach">#FFE8DC</color>
+    <color name="station_aqua">#DFF3F0</color>
+    <color name="station_pink">#FBE2EC</color>
+    <color name="station_lilac">#EAE4FF</color>
 </resources>
