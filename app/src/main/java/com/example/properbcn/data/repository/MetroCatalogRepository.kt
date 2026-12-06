@@ -1,6 +1,7 @@
 package com.example.properbcn.data.repository
 
 import com.example.properbcn.data.local.CatalogMetadataEntity
+import com.example.properbcn.data.local.FavoriteStationEntity
 import com.example.properbcn.data.local.MetroCatalogDao
 import com.example.properbcn.data.local.MetroStationLineRow
 import com.example.properbcn.data.local.MetroStationEntity
@@ -12,6 +13,7 @@ import com.example.properbcn.domain.model.MetroLine
 import com.example.properbcn.domain.model.StationLine
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -21,6 +23,9 @@ interface MetroCatalogRepository {
     fun observeStationsByLine(lineId: Int): Flow<List<MetroStation>>
     fun observeLines(): Flow<List<MetroLine>>
     fun observeLinesByStation(stationId: Int): Flow<List<MetroLine>>
+    fun observeFavoriteStationIds(): Flow<Set<Int>>
+    fun observeFavoriteStations(): Flow<List<MetroStation>>
+    suspend fun setFavorite(stationId: Int, favorite: Boolean)
     suspend fun getStation(stationId: Int): MetroStation?
     suspend fun refreshCatalog(force: Boolean = false): CatalogSyncResult
 }
@@ -46,6 +51,22 @@ class MetroCatalogRepositoryImpl(
 
     override fun observeLinesByStation(stationId: Int): Flow<List<MetroLine>> =
         dao.observeLinesByStation(stationId).map { lines -> lines.map { it.toDomain() } }
+
+    override fun observeFavoriteStationIds(): Flow<Set<Int>> =
+        dao.observeFavoriteStationIds().map { it.toSet() }
+
+    override fun observeFavoriteStations(): Flow<List<MetroStation>> =
+        combine(observeStations(), observeFavoriteStationIds()) { stations, favoriteIds ->
+            stations.filter { it.id in favoriteIds }
+        }
+
+    override suspend fun setFavorite(stationId: Int, favorite: Boolean) {
+        if (favorite) {
+            dao.insertFavoriteStation(FavoriteStationEntity(stationId, clockMillis()))
+        } else {
+            dao.deleteFavoriteStation(stationId)
+        }
+    }
 
     override suspend fun getStation(stationId: Int): MetroStation? =
         dao.getStationLines(stationId).toDomainList().firstOrNull()

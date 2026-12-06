@@ -42,4 +42,30 @@ class MetroCatalogDatabaseTest {
         assertEquals(1, dao.searchStations("coll").first().size)
         assertEquals(100L, dao.getMetadata()?.syncedAtMillis)
     }
+
+    @Test
+    fun favoritesRemainUniqueAfterDatabaseReopenAndCanBeRemoved() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val databaseName = "favorite-persistence-test.db"
+        context.deleteDatabase(databaseName)
+
+        val firstDatabase = Room.databaseBuilder(context, ProperBcnDatabase::class.java, databaseName)
+            .allowMainThreadQueries()
+            .build()
+        firstDatabase.metroCatalogDao().insertFavoriteStation(FavoriteStationEntity(101, 1L))
+        firstDatabase.metroCatalogDao().insertFavoriteStation(FavoriteStationEntity(101, 2L))
+        firstDatabase.metroCatalogDao().insertFavoriteStation(FavoriteStationEntity(202, 3L))
+        firstDatabase.close()
+
+        val reopenedDatabase = Room.databaseBuilder(context, ProperBcnDatabase::class.java, databaseName)
+            .allowMainThreadQueries()
+            .build()
+        val dao = reopenedDatabase.metroCatalogDao()
+        assertEquals(listOf(101, 202), dao.observeFavoriteStationIds().first())
+        dao.deleteFavoriteStation(101)
+        assertEquals(listOf(202), dao.observeFavoriteStationIds().first())
+        reopenedDatabase.close()
+        context.deleteDatabase(databaseName)
+        Unit
+    }
 }

@@ -7,6 +7,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import com.example.properbcn.domain.model.MetroLine
 
 object ProperBrandColors {
     val blue = Color(0xFF495DFE)
@@ -22,6 +23,16 @@ object ProperSemanticTextColors {
     val secondaryLight = Color(0xFF5F6068)
     val secondaryDark = Color(0xFFB5B6C0)
 }
+
+object ProperStationSurfaceColors {
+    val backgroundLight = Color(0xFFF7F6FC)
+    val backgroundDark = Color(0xFF0E1016)
+}
+
+@Composable
+fun properStationsBackgroundColor(): Color =
+    if (isSystemInDarkTheme()) ProperStationSurfaceColors.backgroundDark
+    else ProperStationSurfaceColors.backgroundLight
 
 @Composable
 fun properSecondaryTextColor(): Color =
@@ -41,6 +52,47 @@ object TmbLineColors {
         if (lineColor.luminance() < 0.45f) Color.White else ProperBrandColors.darkContent
 }
 
+object UrbanContrastLineColors {
+    val l1 = Color(0xFFF52243)
+    val l2 = Color(0xFF8725E8)
+    val l3 = Color(0xFF00B85A)
+    val l4 = Color(0xFFFFD600)
+    val l5 = Color(0xFF294BFA)
+    val l9Sud = Color(0xFFFF6500)
+
+    fun forLine(line: MetroLine): Color {
+        val name = line.name.uppercase().replace(" ", "")
+        return when {
+            name == "L1" -> l1
+            name == "L2" -> l2
+            name == "L3" -> l3
+            name == "L4" -> l4
+            name == "L5" -> l5
+            name == "L9S" || name == "L9SUD" -> l9Sud
+            else -> line.colorHex.toColorOrNull() ?: ProperBrandColors.blue
+        }
+    }
+
+    fun contentColor(background: Color): Color {
+        val dark = ProperBrandColors.darkContent
+        val light = Color.White
+        return if (contrastRatio(background, dark) >= contrastRatio(background, light)) dark else light
+    }
+
+    private fun contrastRatio(first: Color, second: Color): Float {
+        val firstLuminance = first.luminance()
+        val secondLuminance = second.luminance()
+        return (maxOf(firstLuminance, secondLuminance) + 0.05f) /
+            (minOf(firstLuminance, secondLuminance) + 0.05f)
+    }
+}
+
+private fun String?.toColorOrNull(): Color? = try {
+    this?.let { Color(android.graphics.Color.parseColor("#$it")) }
+} catch (_: IllegalArgumentException) {
+    null
+}
+
 private val ProperLightColors = lightColorScheme(
     primary = ProperBrandColors.blue,
     onPrimary = Color.White,
@@ -53,6 +105,7 @@ private val ProperLightColors = lightColorScheme(
     tertiaryContainer = ProperBrandColors.cyan,
     onTertiaryContainer = ProperBrandColors.darkContent,
     surface = Color(0xFFF8F7FF),
+    surfaceContainerLowest = Color.White,
     surfaceContainer = Color(0xFFF0F0F8),
     surfaceContainerLow = Color(0xFFF7F6FC),
     onSurface = ProperBrandColors.darkContent,

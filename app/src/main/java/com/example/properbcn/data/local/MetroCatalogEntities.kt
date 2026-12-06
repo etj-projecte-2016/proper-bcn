@@ -68,3 +68,9 @@ data class CatalogMetadataEntity(
     val syncedAtMillis: Long,
     val stationLineCount: Int
 )
+
+@Entity(tableName = "favorite_stations")
+data class FavoriteStationEntity(
+    @androidx.room.PrimaryKey val stationId: Int,
+    val savedAtMillis: Long
+)

@@ -25,6 +25,7 @@ import kotlinx.coroutines.launch
 data class StationsUiState(
     val stations: List<MetroStation> = emptyList(),
     val lines: List<MetroLine> = emptyList(),
+    val favoriteStationIds: Set<Int> = emptySet(),
     val query: String = "",
     val selectedLineId: Int? = null,
     val isLoading: Boolean = false,
@@ -69,7 +70,7 @@ class StationsViewModel(
         }
         viewModelScope.launch {
             val syncState = combine(syncing, syncError) { isSyncing, error -> isSyncing to error }
-            combine(filteredStations, allLines, query, selectedLineId, syncState) { stations, lines, text, lineId, sync ->
+            val baseState = combine(filteredStations, allLines, query, selectedLineId, syncState) { stations, lines, text, lineId, sync ->
                 StationsUiState(
                     stations = stations,
                     lines = lines,
@@ -80,6 +81,9 @@ class StationsViewModel(
                     isOffline = sync.second != null && allStations.value.isNotEmpty(),
                     errorMessage = sync.second
                 )
+            }
+            combine(baseState, repository.observeFavoriteStationIds()) { state, favoriteIds ->
+                state.copy(favoriteStationIds = favoriteIds)
             }.collect { _uiState.value = it }
         }
         refreshCatalog(force = false)
@@ -91,6 +95,15 @@ class StationsViewModel(
 
     fun selectLine(lineId: Int?) {
         selectedLineId.value = if (selectedLineId.value == lineId) null else lineId
+    }
+
+    fun toggleFavorite(stationId: Int) {
+        viewModelScope.launch {
+            repository.setFavorite(
+                stationId = stationId,
+                favorite = stationId !in _uiState.value.favoriteStationIds
+            )
+        }
     }
 
     fun refreshCatalog(force: Boolean = true) {

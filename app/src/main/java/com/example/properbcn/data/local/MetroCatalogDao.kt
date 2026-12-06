@@ -129,6 +129,15 @@ abstract class MetroCatalogDao {
     )
     abstract fun observeLinesByStation(stationId: Int): Flow<List<MetroLineEntity>>
 
+    @Query("SELECT stationId FROM favorite_stations ORDER BY savedAtMillis")
+    abstract fun observeFavoriteStationIds(): Flow<List<Int>>
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    abstract suspend fun insertFavoriteStation(favorite: FavoriteStationEntity)
+
+    @Query("DELETE FROM favorite_stations WHERE stationId = :stationId")
+    abstract suspend fun deleteFavoriteStation(stationId: Int)
+
     @Query("SELECT * FROM station_line_cross_ref ORDER BY stationId, lineId, stationOrder")
     abstract suspend fun getRelations(): List<StationLineCrossRef>
 
